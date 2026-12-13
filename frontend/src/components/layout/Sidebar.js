@@ -1,7 +1,7 @@
 "use client";
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useAuth } from '../../context/AuthContext';
 import { useSidebar } from '../../context/SidebarContext';
 import { 
@@ -14,7 +14,9 @@ import {
   Settings, 
   Hexagon,
   X,
-  LogOut
+  LogOut,
+  Briefcase,
+  Users
 } from 'lucide-react';
 
 export default function Sidebar() {
@@ -23,19 +25,49 @@ export default function Sidebar() {
   const { user, logout } = useAuth();
   const { isMobileOpen, isCollapsed, closeSidebar } = useSidebar();
   const [isHovered, setIsHovered] = useState(false);
+  const [role, setRole] = useState('student');
 
-  const navLinks = [
-    { name: 'Dashboard', href: '/', icon: LayoutDashboard },
-    { name: 'Resume Analyzer', href: '/resume', icon: FileText },
-    { name: 'Mock Interview', href: '/interview', icon: Mic },
-    { name: 'Interview History', href: '/history', icon: History },
-    { name: 'Reports', href: '/reports', icon: BarChart2 },
-    { name: 'Materials', href: '/materials', icon: Bookmark },
-    { name: 'Settings', href: '/settings', icon: Settings },
-  ];
+  useEffect(() => {
+    if (typeof window !== 'undefined') {
+      const savedRole = localStorage.getItem('userRole') || 'student';
+      setRole(savedRole);
+    }
+  }, [pathname]); // Re-evaluate when navigating just in case
+
+  let navLinks = [];
+  if (role === 'recruiter') {
+    navLinks = [
+      { name: 'Recruiter Portal', href: '/recruiter', icon: Briefcase },
+      { name: 'Settings', href: '/settings', icon: Settings },
+    ];
+  } else if (role === 'placement-officer') {
+    navLinks = [
+      { name: 'Placement Cell', href: '/placement-officer', icon: Users },
+      { name: 'Settings', href: '/settings', icon: Settings },
+    ];
+  } else {
+    // Default student links
+    navLinks = [
+      { name: 'Dashboard', href: '/', icon: LayoutDashboard },
+      { name: 'Resume Analyzer', href: '/resume', icon: FileText },
+      { name: 'Mock Interview', href: '/interview', icon: Mic },
+      { name: 'Interview History', href: '/history', icon: History },
+      { name: 'Reports', href: '/reports', icon: BarChart2 },
+      { name: 'Materials', href: '/materials', icon: Bookmark },
+      { name: 'Settings', href: '/settings', icon: Settings },
+    ];
+  }
 
   const effectivelyCollapsed = isCollapsed && !isHovered;
   const widthClass = effectivelyCollapsed ? 'w-[80px]' : 'w-[260px]';
+
+  // Handle Log Out
+  const handleLogout = () => {
+    if (typeof window !== 'undefined') {
+      localStorage.removeItem('userRole'); // Clear role on logout
+    }
+    logout();
+  };
 
   return (
     <>
@@ -74,7 +106,9 @@ export default function Sidebar() {
 
         {!effectivelyCollapsed && (
           <div className="px-6 pb-6 border-b border-[#1a1f33]">
-            <p className="text-xs text-slate-400 font-medium tracking-wide whitespace-nowrap">AI Hiring Assistant</p>
+            <p className="text-xs text-slate-400 font-medium tracking-wide whitespace-nowrap capitalize">
+              {role === 'placement-officer' ? 'Placement Cell' : `${role} Portal`}
+            </p>
           </div>
         )}
 
@@ -104,20 +138,20 @@ export default function Sidebar() {
         {/* User Profile */}
         <div className="p-4 mt-auto mb-2 border-t border-[#1a1f33]">
           <div className={`flex items-center p-3 rounded-2xl bg-[#121629] hover:bg-[#1a1f33] transition-colors cursor-default border border-white/5 ${effectivelyCollapsed ? 'justify-center px-0 mx-1' : 'justify-between'}`}>
-            <div className="flex items-center gap-3">
+            <div className={`flex items-center gap-3 ${!effectivelyCollapsed ? 'min-w-0 flex-1' : ''}`}>
               <div className="w-10 h-10 rounded-full bg-indigo-600 flex items-center justify-center text-white font-bold text-sm shrink-0 shadow-inner border border-white/10" title={user?.full_name || 'Guest'}>
                 {user?.full_name?.[0]?.toUpperCase() || user?.email?.[0]?.toUpperCase() || 'G'}
               </div>
               {!effectivelyCollapsed && (
-                <div className="overflow-hidden">
+                <div className="overflow-hidden min-w-0 flex-1">
                   <p className="text-sm font-bold text-white truncate leading-tight">{user?.full_name || user?.email?.split('@')[0] || 'Guest'}</p>
-                  <p className="text-[11px] text-slate-400 truncate mt-0.5 whitespace-nowrap">Free Plan</p>
+                  <p className="text-[11px] text-slate-400 truncate mt-0.5 whitespace-nowrap capitalize">{role}</p>
                 </div>
               )}
             </div>
             {!effectivelyCollapsed && (
               <button 
-                onClick={logout} 
+                onClick={handleLogout} 
                 className="p-1.5 rounded-lg hover:bg-white/10 text-slate-500 hover:text-red-400 transition-colors cursor-pointer shrink-0" 
                 title="Log out"
               >

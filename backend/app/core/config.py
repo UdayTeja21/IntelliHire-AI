@@ -21,6 +21,9 @@ class Settings(BaseSettings):
     SMTP_USER: str = "udayteja274@gmail.com"
     SMTP_PASSWORD: Optional[str] = None
     
+    # Supabase
+    SUPABASE_JWT_SECRET: Optional[str] = None
+    
     class Config:
         case_sensitive = True
         env_file = ".env"

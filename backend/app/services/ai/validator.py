@@ -43,8 +43,10 @@ def validate_resume_scores(result: dict) -> dict:
         "skillRelevance": skill,
         "resumeStructure": structure,
         "hiringProbability": hiring,
-        "overallVerdict": result.get('overallVerdict', "Solid resume with good potential, though technical sections could be optimized."),
-        "recruiterFirstImpression": result.get('recruiterFirstImpression', "Decent background, needs formatting review."),
+        "overallVerdict": result.get('overallVerdict') or result.get('recruiterSimulation', {}).get('reasonForDecision') or "Analysis completed. Review the section and project breakdowns for specific gaps.",
+        "recruiterFirstImpression": result.get('recruiterFirstImpression') or result.get('recruiterSimulation', {}).get('technicalImpression') or "Review the recruiter simulation tab for detailed impression.",
+        "missingEverything": result.get('missingEverything', {}),
+        "aiImprovements": result.get('aiImprovements', {}),
         "sectionAnalysis": result.get('sectionAnalysis', {}),
         "improvementRoadmap": result.get('improvementRoadmap', []),
         "learningPath": result.get('learningPath', [])

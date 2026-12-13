@@ -30,7 +30,7 @@ import { useNotification } from '../../context/NotificationContext';
 import api from '../../lib/api';
 
 // ─── Silence-detection config ────────────────────────────────────────────────
-const SILENCE_DELAY_MS = 8000; // ms of silence before auto-submitting
+const SILENCE_DELAY_MS = 6000; // 6s of silence after speaking before auto-submitting
 
 export default function Interview() {
   const { user } = useAuth();
@@ -67,6 +67,15 @@ export default function Interview() {
   // ── Refs ──
   const recognitionRef = useRef(null);
   const silenceTimerRef = useRef(null);
+  const silenceCountdownRef = useRef(null);
+  const audioContextRef = useRef(null);
+  const vadIntervalRef = useRef(null);
+  const lastSpeechTimeRef = useRef(0);
+  const hasSpokenRef = useRef(false);
+  const isTranscribingChunkRef = useRef(false);
+  const speechApiFailedRef = useRef(false);
+  const autoStartedRef = useRef(false);
+  const [silenceCountdown, setSilenceCountdown] = useState(null);
   const finalTranscriptRef = useRef('');
   const liveTranscriptRef = useRef('');
   const isEvaluatingRef = useRef(false);
@@ -125,56 +134,238 @@ export default function Interview() {
   useEffect(() => {
     // Cleanup on unmount
     return () => {
+      clearTimeout(silenceTimerRef.current);
+      clearInterval(silenceCountdownRef.current);
+      if (recognitionRef.current) {
+        try { recognitionRef.current.stop(); } catch {}
+      }
       if (mediaRecorderRef.current && mediaRecorderRef.current.state === 'recording') {
         mediaRecorderRef.current.stop();
       }
     };
   }, []);
 
+  const clearSilenceTimers = useCallback(() => {
+    clearTimeout(silenceTimerRef.current);
+    clearInterval(silenceCountdownRef.current);
+    clearInterval(vadIntervalRef.current);
+    if (audioContextRef.current) {
+      try { audioContextRef.current.close(); } catch {}
+      audioContextRef.current = null;
+    }
+    setSilenceCountdown(null);
+  }, []);
+
+  const stopListening = useCallback(() => {
+    clearSilenceTimers();
+    isListeningRef.current = false;
+    setIsListening(false);
+    if (recognitionRef.current) {
+      try { recognitionRef.current.stop(); } catch {}
+      recognitionRef.current = null;
+    }
+    if (mediaRecorderRef.current && mediaRecorderRef.current.state === 'recording') {
+      mediaRecorderRef.current.stop();
+    }
+  }, [clearSilenceTimers]);
+
+  const resetSilenceTimer = useCallback(() => {
+    clearSilenceTimers();
+    let remaining = Math.ceil(SILENCE_DELAY_MS / 1000);
+    setSilenceCountdown(remaining);
+    silenceCountdownRef.current = setInterval(() => {
+      remaining -= 1;
+      if (remaining > 0) setSilenceCountdown(remaining);
+      else clearInterval(silenceCountdownRef.current);
+    }, 1000);
+    silenceTimerRef.current = setTimeout(() => {
+      const hasText = (finalTranscriptRef.current + liveTranscriptRef.current).trim().length > 0;
+      if (isListeningRef.current && hasText) {
+        stopListening();
+      } else {
+        clearSilenceTimers();
+      }
+    }, SILENCE_DELAY_MS);
+  }, [clearSilenceTimers, stopListening]);
+
   // ─────────────────────────────────────────────────────────────────────────
-  // Start / stop mic
+  // Start / stop mic (Real-time Web Speech API + Live Chunked Whisper + VAD)
   // ─────────────────────────────────────────────────────────────────────────
   const startListening = useCallback(async () => {
-    if (isListening) return;
+    if (isListeningRef.current) return;
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-      
-      // Setup MediaRecorder for Whisper transcription (only use MediaRecorder to avoid conflicts)
+      isListeningRef.current = true;
+      setIsListening(true);
+      setMicStatus('listening');
+      hasSpokenRef.current = false;
+      lastSpeechTimeRef.current = Date.now();
+      speechApiFailedRef.current = false;
+      isTranscribingChunkRef.current = false;
+
+      // 1. Web Audio API Volume/Silence Detector (works in ALL browsers)
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        const audioCtx = new AudioCtx();
+        audioContextRef.current = audioCtx;
+        const source = audioCtx.createMediaStreamSource(stream);
+        const analyser = audioCtx.createAnalyser();
+        analyser.fftSize = 512;
+        source.connect(analyser);
+        const dataArray = new Uint8Array(analyser.frequencyBinCount);
+
+        vadIntervalRef.current = setInterval(() => {
+          if (!isListeningRef.current) return;
+          analyser.getByteFrequencyData(dataArray);
+          let sum = 0;
+          for (let i = 0; i < dataArray.length; i++) sum += dataArray[i];
+          const avgVol = sum / dataArray.length;
+
+          if (avgVol > 12) {
+            hasSpokenRef.current = true;
+            lastSpeechTimeRef.current = Date.now();
+            setSilenceCountdown(null);
+          } else if (hasSpokenRef.current) {
+            const silentMs = Date.now() - lastSpeechTimeRef.current;
+            const remaining = Math.ceil((SILENCE_DELAY_MS - silentMs) / 1000);
+            if (silentMs >= SILENCE_DELAY_MS) {
+              const hasText = (finalTranscriptRef.current + liveTranscriptRef.current).trim().length > 0;
+              if (hasText || audioChunksRef.current.length > 0) {
+                stopListening();
+              }
+            } else if (silentMs >= 1500 && remaining > 0) {
+              setSilenceCountdown(remaining);
+            }
+          }
+        }, 250);
+      } catch (vadErr) {
+        console.warn('VAD unavailable:', vadErr);
+      }
+
+      // 2. Start real-time SpeechRecognition (instant word-by-word when supported)
+      const SpeechRecognition = typeof window !== 'undefined' && (window.SpeechRecognition || window.webkitSpeechRecognition);
+      let baseText = finalTranscriptRef.current ? finalTranscriptRef.current.trim() + ' ' : '';
+
+      if (SpeechRecognition) {
+        const recognition = new SpeechRecognition();
+        recognition.continuous = true;
+        recognition.interimResults = true;
+        recognition.lang = 'en-US';
+        recognitionRef.current = recognition;
+
+        recognition.onresult = (event) => {
+          let confirmed = '';
+          let interim = '';
+          for (let i = 0; i < event.results.length; i++) {
+            const transcriptPiece = event.results[i][0].transcript;
+            if (event.results[i].isFinal) {
+              confirmed += transcriptPiece + ' ';
+            } else {
+              interim += transcriptPiece;
+            }
+          }
+          const fullConfirmed = (baseText + confirmed).trim();
+          finalTranscriptRef.current = fullConfirmed;
+          liveTranscriptRef.current = interim;
+          setFinalTranscript(fullConfirmed);
+          setLiveTranscript(interim);
+
+          if ((fullConfirmed + interim).trim().length > 0) {
+            hasSpokenRef.current = true;
+            lastSpeechTimeRef.current = Date.now();
+            resetSilenceTimer();
+          }
+        };
+
+        recognition.onerror = (e) => {
+          if (e.error === 'network' || e.error === 'not-allowed' || e.error === 'service-not-allowed') {
+            speechApiFailedRef.current = true;
+          }
+          if (e.error !== 'no-speech' && e.error !== 'aborted') {
+            console.warn('SpeechRecognition fallback to live Whisper:', e.error);
+          }
+        };
+
+        recognition.onend = () => {
+          if (isListeningRef.current && !speechApiFailedRef.current && recognitionRef.current === recognition) {
+            baseText = finalTranscriptRef.current ? finalTranscriptRef.current.trim() + ' ' : '';
+            try { recognition.start(); } catch {}
+          }
+        };
+
+        try { recognition.start(); } catch { speechApiFailedRef.current = true; }
+      } else {
+        speechApiFailedRef.current = true;
+      }
+
+      // 3. Setup MediaRecorder with 2.5s timeslice for live Whisper streaming when SpeechRecognition fails
       const mediaRecorder = new MediaRecorder(stream);
       mediaRecorderRef.current = mediaRecorder;
       audioChunksRef.current = [];
 
-      mediaRecorder.ondataavailable = (event) => {
+      mediaRecorder.ondataavailable = async (event) => {
         if (event.data.size > 0) {
           audioChunksRef.current.push(event.data);
+          // If Web Speech API failed/unavailable and user has spoken, stream live Whisper updates
+          if (
+            isListeningRef.current &&
+            (speechApiFailedRef.current || !finalTranscriptRef.current) &&
+            hasSpokenRef.current &&
+            !isTranscribingChunkRef.current
+          ) {
+            isTranscribingChunkRef.current = true;
+            try {
+              const liveBlob = new Blob(audioChunksRef.current, { type: 'audio/webm' });
+              const fd = new FormData();
+              fd.append('file', liveBlob, 'live.webm');
+              const res = await api.post('/interview/transcribe', fd, {
+                headers: { 'Content-Type': 'multipart/form-data' }
+              });
+              if (isListeningRef.current && res.data?.text?.trim()) {
+                const txt = res.data.text.trim();
+                finalTranscriptRef.current = txt;
+                setFinalTranscript(txt);
+                setLiveTranscript('');
+              }
+            } catch {
+              // ignore chunk errors while recording
+            } finally {
+              isTranscribingChunkRef.current = false;
+            }
+          }
         }
       };
 
       mediaRecorder.onstop = async () => {
+        clearSilenceTimers();
         setIsEvaluating(true);
         setMicStatus('processing');
-        
-        const audioBlob = new Blob(audioChunksRef.current, { type: 'audio/webm' });
-        const formData = new FormData();
-        formData.append('file', audioBlob, 'recording.webm');
-        
-        let answerToSubmit = finalTranscriptRef.current.trim();
-        setLiveTranscript('Transcribing with Whisper AI (High Accuracy)...');
-        
-        try {
-          const res = await api.post('/interview/transcribe', formData, {
-             headers: { 'Content-Type': 'multipart/form-data' }
-          });
-          if (res.data && res.data.text && res.data.text.trim()) {
-             answerToSubmit = res.data.text.trim();
+
+        let answerToSubmit = (finalTranscriptRef.current + ' ' + liveTranscriptRef.current).trim();
+
+        // Final high-accuracy Whisper pass if SpeechRecognition failed or empty
+        if ((speechApiFailedRef.current || !answerToSubmit) && audioChunksRef.current.length > 0) {
+          const audioBlob = new Blob(audioChunksRef.current, { type: 'audio/webm' });
+          const formData = new FormData();
+          formData.append('file', audioBlob, 'recording.webm');
+          setLiveTranscript('Finalizing speech transcription...');
+          try {
+            const res = await api.post('/interview/transcribe', formData, {
+              headers: { 'Content-Type': 'multipart/form-data' }
+            });
+            if (res.data?.text?.trim()) {
+              answerToSubmit = res.data.text.trim();
+            }
+          } catch (err) {
+            console.error(err);
           }
-        } catch (err) {
-          console.error(err);
         }
-        
+
         setFinalTranscript('');
-        setLiveTranscript('Evaluating answer...');
-        
+        finalTranscriptRef.current = '';
+        liveTranscriptRef.current = '';
+        setLiveTranscript('Moving to next question...');
+
         if (answerToSubmit) {
           const currentSession = sessionRef.current;
           const currentQIndex = currentIndexRef.current;
@@ -194,7 +385,7 @@ export default function Interview() {
               setSession(prev => ({ ...prev, finished: true }));
               const finalResults = [...resultsRef.current, { question, answer: answerToSubmit, evaluation: evalRes.data.evaluation }];
               const avgScore = Math.round(finalResults.reduce((a, c) => a + c.evaluation.score, 0) / finalResults.length);
-              
+
               api.get('/user/stats').then(statsRes => {
                 const historicalAvg = statsRes.data?.avg_interview_score || 0;
                 if (historicalAvg > 0 && avgScore > historicalAvg) {
@@ -222,28 +413,21 @@ export default function Interview() {
             console.error('Evaluation failed', err);
           }
         }
-        
+
         setIsEvaluating(false);
         setLiveTranscript('');
         setMicStatus('idle');
         stream.getTracks().forEach(track => track.stop());
       };
 
-      mediaRecorder.start();
-      setIsListening(true);
-      setMicStatus('listening');
+      mediaRecorder.start(2500);
     } catch (err) {
+      isListeningRef.current = false;
+      setIsListening(false);
       alert('Microphone access denied or not available.');
       console.error(err);
     }
-  }, [isListening]);
-
-  const stopListening = useCallback(() => {
-    if (mediaRecorderRef.current && mediaRecorderRef.current.state === 'recording') {
-      mediaRecorderRef.current.stop();
-    }
-    setIsListening(false);
-  }, []);
+  }, [addNotification, clearSilenceTimers, resetSilenceTimer, stopListening]);
 
   // ─────────────────────────────────────────────────────────────────────────
   // TTS — speak question, then auto-start listening
@@ -300,7 +484,7 @@ export default function Interview() {
       if (!answer || isEvaluatingRef.current) return;
       
       setIsEvaluating(true);
-      setLiveTranscript('Evaluating answer...');
+      setLiveTranscript('Moving to next question...');
       const currentSession = sessionRef.current;
       const currentQIndex = currentIndexRef.current;
       const question = currentSession?.questions[currentQIndex];
@@ -354,17 +538,24 @@ export default function Interview() {
   }, [stopListening]);
 
   // ─── Start session ───
-  const startSession = async () => {
+  const startSession = useCallback(async (overrideConfig = null, targetedCtx = null) => {
+    const activeCfg = overrideConfig || configRef.current;
     // We allow starting without resume since the backend can fetch the latest one automatically
     setIsStarting(true);
     try {
       const formData = new FormData();
-      formData.append('role', config.role);
-      formData.append('type', config.type);
-      formData.append('difficulty', config.difficulty);
-      formData.append('experience', config.experience);
-      formData.append('domain', config.domain);
-      if (resumeFile) {
+      formData.append('role', activeCfg.role);
+      formData.append('type', activeCfg.type);
+      formData.append('difficulty', activeCfg.difficulty);
+      formData.append('experience', activeCfg.experience);
+      formData.append('domain', activeCfg.domain);
+      if (targetedCtx?.resume_id) {
+        formData.append('resume_id', String(targetedCtx.resume_id));
+      }
+      if (targetedCtx?.focus_areas) {
+        formData.append('focus_areas', targetedCtx.focus_areas);
+      }
+      if (resumeFile && !overrideConfig) {
         formData.append('file', resumeFile);
       }
 
@@ -377,7 +568,35 @@ export default function Interview() {
     } finally {
       setIsStarting(false);
     }
-  };
+  }, [resumeFile]);
+
+  // Auto-start immediately when redirected from Resume Analyzer
+  useEffect(() => {
+    if (!user || autoStartedRef.current || typeof window === 'undefined') return;
+    const params = new URLSearchParams(window.location.search);
+    if (params.get('autoStart') === '1') {
+      const raw = sessionStorage.getItem('targetedInterviewContext');
+      if (raw) {
+        autoStartedRef.current = true;
+        sessionStorage.removeItem('targetedInterviewContext');
+        try {
+          const parsed = JSON.parse(raw);
+          const nextConfig = {
+            ...configRef.current,
+            role: parsed.role || configRef.current.role,
+            experience: parsed.experience || configRef.current.experience,
+            type: 'Technical',
+            difficulty: 'Medium'
+          };
+          setConfig(nextConfig);
+          configRef.current = nextConfig;
+          startSession(nextConfig, parsed);
+        } catch (e) {
+          console.warn('Failed to parse targeted interview context:', e);
+        }
+      }
+    }
+  }, [user, startSession]);
 
   const scoreColor = (s) => s >= 75 ? '#10b981' : s >= 50 ? '#f59e0b' : '#ef4444';
 
@@ -786,6 +1005,28 @@ export default function Interview() {
           </div>
         </div>
 
+        {/* Overall Summary Metrics */}
+        {results.length > 0 && (() => {
+          const avgConf = Math.round(results.reduce((a, c) => a + (c.evaluation?.confidenceScore || 0), 0) / results.length);
+          const totalFillers = results.reduce((a, c) => a + (c.evaluation?.communicationMetrics?.fillerWords || 0), 0);
+          return (
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+              <div className="bg-white dark:bg-[#121629] rounded-2xl p-5 border border-slate-200 dark:border-white/5 shadow-sm text-center">
+                <p className="text-[11px] font-extrabold text-slate-400 uppercase tracking-widest mb-1">Questions Answered</p>
+                <p className="text-2xl font-black text-indigo-600 dark:text-indigo-400">{results.length}</p>
+              </div>
+              <div className="bg-white dark:bg-[#121629] rounded-2xl p-5 border border-slate-200 dark:border-white/5 shadow-sm text-center">
+                <p className="text-[11px] font-extrabold text-slate-400 uppercase tracking-widest mb-1">Avg Confidence</p>
+                <p className="text-2xl font-black text-emerald-600 dark:text-emerald-400">{avgConf}%</p>
+              </div>
+              <div className="bg-white dark:bg-[#121629] rounded-2xl p-5 border border-slate-200 dark:border-white/5 shadow-sm text-center">
+                <p className="text-[11px] font-extrabold text-slate-400 uppercase tracking-widest mb-1">Filler Words Detected</p>
+                <p className="text-2xl font-black text-amber-600 dark:text-amber-400">{totalFillers}</p>
+              </div>
+            </div>
+          );
+        })()}
+
         {/* Detailed Feedback Cards */}
         <div className="space-y-6">
           <div className="flex items-center gap-3">
@@ -899,6 +1140,18 @@ export default function Interview() {
           <span className="text-xs font-extrabold text-slate-500 dark:text-slate-400 font-sans tracking-wide">
             {currentIndex + 1} / 10
           </span>
+          {results.length > 0 && !isEvaluating && (
+            <button
+              onClick={() => {
+                stopListening();
+                if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+                setSession(prev => ({ ...prev, finished: true }));
+              }}
+              className="px-3 py-1.5 rounded-xl text-xs font-bold bg-emerald-50 dark:bg-emerald-500/10 border border-emerald-200 dark:border-emerald-500/20 text-emerald-700 dark:text-emerald-400 hover:bg-emerald-100 dark:hover:bg-emerald-500/20 transition-colors cursor-pointer"
+            >
+              Finish & View Feedback
+            </button>
+          )}
         </div>
       </div>
 
@@ -937,13 +1190,11 @@ export default function Interview() {
                 </div>
               </motion.div>
 
-              {/* Score tag */}
-              <div className="flex justify-start pl-11">
-                <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold bg-white dark:bg-[#121629] border border-slate-200 dark:border-white/10 text-slate-600 dark:text-slate-400 shadow-sm"
-                     style={{ borderLeft: `4px solid ${scoreColor(r.evaluation.score)}` }}>
-                  <CheckCircle size={13} className="text-emerald-500 dark:text-emerald-400" />
-                  Score: <span className="font-extrabold text-slate-800 dark:text-slate-200">{r.evaluation.score}/100</span> — {r.evaluation.feedback?.split('.')[0]}
-                </div>
+              {/* Recorded indicator (scores deferred until end of interview) */}
+              <div className="flex justify-end pr-11">
+                <span className="text-[11px] font-semibold text-slate-400 dark:text-slate-500">
+                  ✓ Answer recorded (detailed score & feedback at end)
+                </span>
               </div>
             </div>
           ))}
@@ -998,7 +1249,7 @@ export default function Interview() {
                 />
               ))}
             </div>
-            <span>Evaluating your answer…</span>
+            <span>Saving answer & preparing next question…</span>
           </motion.div>
         )}
 
@@ -1018,13 +1269,14 @@ export default function Interview() {
               className="w-full flex flex-col gap-3"
             >
               <textarea
-                value={finalTranscript + (liveTranscript ? " " + liveTranscript : "")}
+                value={finalTranscript + (liveTranscript ? (finalTranscript ? ' ' : '') + liveTranscript : '')}
                 onChange={(e) => {
                   setFinalTranscript(e.target.value);
+                  finalTranscriptRef.current = e.target.value;
                 }}
-                disabled={isListening || isEvaluating}
-                placeholder={isListening ? "Recording... (Text will appear after clicking Send)" : "Speak your answer or type it here."}
-                className={`w-full bg-slate-50 dark:bg-[#1a1f33] border border-slate-200 dark:border-white/10 rounded-xl px-5 py-4 text-slate-800 dark:text-slate-200 text-sm min-h-[100px] focus:outline-none focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 font-medium resize-y ${isListening ? 'opacity-70 bg-indigo-50 dark:bg-indigo-500/10' : ''}`}
+                disabled={isEvaluating}
+                placeholder={isListening ? "Listening in real time... Your words appear here as you speak (auto-submits after 6s pause)." : "Speak your answer or type it here."}
+                className={`w-full bg-slate-50 dark:bg-[#1a1f33] border border-slate-200 dark:border-white/10 rounded-xl px-5 py-4 text-slate-800 dark:text-slate-200 text-sm min-h-[100px] focus:outline-none focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 font-medium resize-y ${isListening ? 'bg-indigo-50/70 dark:bg-indigo-500/10 border-indigo-400' : ''}`}
               />
               <button
                 onClick={submitAnswer}
@@ -1068,8 +1320,8 @@ export default function Interview() {
           {/* Micro status label */}
           <p className="text-xs font-bold text-slate-500 dark:text-slate-400 tracking-wide mt-1">
             {isAiSpeaking && '🔊 AI is speaking…'}
-            {isListening && !isAiSpeaking && '🎙️ Listening — speak your answer'}
-            {isEvaluating && '⚙️ Evaluating…'}
+            {isListening && !isAiSpeaking && (silenceCountdown ? `🎙️ Pause detected — auto-submitting in ${silenceCountdown}s…` : '🎙️ Listening live — speak your answer')}
+            {isEvaluating && '⏳ Saving answer & loading next question…'}
             {!isAiSpeaking && !isListening && !isEvaluating && '⏳ Preparing…'}
           </p>
         </div>

@@ -51,6 +51,14 @@ export default function ProjectAnalysis({ data }) {
               <ScorePill label="Level" value={proj.level?.split(' ')[0] || 'N/A'} color={levelColor} />
             </div>
 
+            {/* Summary */}
+            {proj.summary && (
+              <div style={{ marginBottom: 14, padding: 12, background: 'rgba(99,102,241,0.06)', borderRadius: 10, border: '1px solid rgba(99,102,241,0.18)' }}>
+                <p style={{ fontSize: 11, fontWeight: 700, color: '#818cf8', textTransform: 'uppercase', letterSpacing: 1, marginBottom: 4 }}>📋 Project Summary</p>
+                <p style={{ fontSize: 13, color: '#cbd5e1', lineHeight: 1.6 }}>{proj.summary}</p>
+              </div>
+            )}
+
             {/* Tech Stack */}
             {proj.technologies?.length > 0 && (
               <div style={{ marginBottom: 14 }}>
@@ -74,6 +82,13 @@ export default function ProjectAnalysis({ data }) {
               <div style={{ marginBottom: 10 }}>
                 <p style={{ fontSize: 11, fontWeight: 700, color: '#34d399', textTransform: 'uppercase', letterSpacing: 1, marginBottom: 6 }}>✅ Strengths</p>
                 {proj.strengths.map((s, j) => <p key={j} style={{ fontSize: 13, color: '#94a3b8', padding: '4px 0', display: 'flex', gap: 8 }}><span style={{ color: '#34d399' }}>•</span>{s}</p>)}
+              </div>
+            )}
+
+            {proj.flaws?.length > 0 && (
+              <div style={{ marginBottom: 10 }}>
+                <p style={{ fontSize: 11, fontWeight: 700, color: '#f87171', textTransform: 'uppercase', letterSpacing: 1, marginBottom: 6 }}>⚠️ Flaws & Gaps Detected</p>
+                {proj.flaws.map((f, j) => <p key={j} style={{ fontSize: 13, color: '#fca5a5', padding: '4px 0', display: 'flex', gap: 8 }}><span style={{ color: '#f87171' }}>•</span>{f}</p>)}
               </div>
             )}
 

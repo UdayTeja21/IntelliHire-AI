@@ -40,26 +40,39 @@ You are an elite AI recruitment intelligence engine used by FAANG companies.
 Perform a DEEP, INTELLIGENT, LINE-BY-LINE analysis of this resume for the role: {target_role}
 The candidate's stated experience level is: {experience_level}. Use this to adjust your scoring and weightages accordingly.
 
-CRITICAL INSTRUCTION: For "projectAnalysis", you MUST extract EVERY SINGLE project found in the resume as a completely separate JSON object. Do not group them.
-1. "name": You MUST extract ONLY projects explicitly named and detailed in the provided resume. DO NOT generate, hallucinate, or infer extra projects. DO NOT extract standalone skills, generic terms like "Ai", or "Core Technologies" as projects. If the resume only contains 1 project, your array MUST only contain 1 project. Extract the EXACT project title.
-2. "projectWeightage": You MUST calculate this dynamically strictly based on the provided experience level ({experience_level}). For a Fresher, their projects are their primary experience and carry heavy weight. For a Senior, projects might carry less weight. DO NOT just default to 5% for all projects.
-3. For each project, provide its specific "technologies" (tech stack) and tailored "suggestions" for improvements. Do NOT hallucinate.
-CRITICAL INSTRUCTION: For "skillAnalysis", you MUST analyze the skills extracted directly from the resume and compare them against real-world, current industry demands (the "real view") for the target role. Provide a brutal, realistic gap analysis.
-
-CRITICAL INSTRUCTION: For "recruiterSimulation", act as an elite FAANG hiring manager. Provide a deeply critical "technicalImpression", "projectQualityReview", and list any "redFlags". 
-
-CRITICAL INSTRUCTION: For "improvementRoadmap", provide a highly specific, dynamic, and actionable step-by-step improvement plan based strictly on the candidate's actual resume gaps. Do NOT output generic advice like "ensure document is pure text".
-
-CRITICAL INSTRUCTION: For "sectionAnalysis", you MUST dynamically extract and analyze ALL key sections present in the resume (e.g., summary, experience, education, projects, skills, certifications, achievements). Do not limit it to just summary and experience.Return ONLY valid JSON.
+CRITICAL INSTRUCTION: Every single score, verdict, project review, skill gap, and improvement item MUST be 100% specific to the provided resume text. NEVER output generic boilerplate.
+1. "overallVerdict" & "recruiterFirstImpression": Write a candid, resume-specific assessment referencing actual roles, projects, or gaps in this candidate's resume.
+2. "communication", "skillRelevance", "resumeStructure": Score each 0-100 independently based on actual clarity, role alignment, and formatting of this resume.
+3. "projectAnalysis": You MUST scan and extract EVERY SINGLE project found in the resume as a separate JSON object. Do not skip or group any project.
+   - "name": Exact project title from the resume (no hallucinated projects).
+   - "summary": 2-3 sentence summary of what the project does, its architecture, and what the candidate actually built.
+   - "flaws": Array of specific technical, architectural, or presentation flaws in this project (e.g. missing metrics, no deployment/tests, unclear scale, outdated stack, missing edge-case handling).
+   - "projectWeightage": Calculate dynamically based on experience level ({experience_level}).
+   - "technologies" & "suggestions": Specific tech stack and actionable fixes for this project.
+4. "skillAnalysis": Compare skills extracted from the resume against real-world industry demands for {target_role}. List all "missingCriticalSkills", "trendingSkills", "topSkillsToAdd", and a detailed "skillGapAnalysis".
+5. "missingEverything": Perform a complete gap audit of what is missing from the resume overall:
+   - "missingSections": Missing standard sections (e.g. Summary, Experience, Certifications, Open Source, Achievements).
+   - "missingMetrics": Places where quantifiable impact/numbers are missing.
+   - "missingLinksOrCerts": Missing GitHub/Portfolio/LinkedIn/deployed links or certifications.
+   - "criticalGapsSummary": Concise summary of everything missing that could get the candidate rejected.
+6. "recruiterSimulation": Act as an elite FAANG hiring manager. Provide a deeply critical "technicalImpression", "projectQualityReview", and list any "redFlags".
+7. "aiImprovements": Provide tailored "betterSummary", "strongerBulletPoints" (rewritten from actual bullets in the resume), "atsKeywordsToAdd", "powerActionVerbs", and "formattingTips".
+8. "improvementRoadmap" & "learningPath": Provide specific step-by-step fixes and a prioritized learning path for the missing skills.
+9. "sectionAnalysis": Dynamically extract and analyze ALL key sections present in the resume. Return ONLY valid JSON.
 {{
   "atsScore": 85,
   "recruiterScore": 80,
   "technicalStrengthScore": 85,
   "projectQualityScore": 80,
+  "communication": 82,
+  "skillRelevance": 78,
+  "resumeStructure": 84,
   "hiringProbability": 82,
+  "overallVerdict": "String (specific to this resume)",
+  "recruiterFirstImpression": "String (specific 6-second impression)",
   "projectAnalysis": [
     {{
-      "name": "String (exact project title extracted from resume)", "level": "Intermediate", "complexityScore": 80, "recruiterValue": 85, 
+      "name": "String (exact project title extracted from resume)", "summary": "String (detailed summary of the project)", "flaws": ["String (specific flaw or weakness in this project)"], "level": "Intermediate", "complexityScore": 80, "recruiterValue": 85, 
       "projectWeightage": "<calculated_percentage>%", "technologies": ["React", "Node.js"], "realWorldImpact": "String", "scalability": "String", 
       "deploymentPractices": "String", "strengths": ["String"], "suggestions": ["String"], "optimizedDescription": "String", 
       "keywordsChanged": ["Keyword1 (Added)", "Keyword2 (Improved)"], "aiIntegration": "Yes"
@@ -69,6 +82,12 @@ CRITICAL INSTRUCTION: For "sectionAnalysis", you MUST dynamically extract and an
     "skillStrengthScore": 80, "marketRelevanceScore": 85, "hiringDemandScore": 90,
     "technicalSkills": ["String"], "missingCriticalSkills": ["String"], "trendingSkills": ["String"],
     "topSkillsToAdd": ["String"], "skillGapAnalysis": "String"
+  }},
+  "missingEverything": {{
+    "missingSections": ["String"],
+    "missingMetrics": ["String"],
+    "missingLinksOrCerts": ["String"],
+    "criticalGapsSummary": "String"
   }},
   "recruiterSimulation": {{
     "wouldScheduleInterview": true, "hiringConfidence": "High", "reasonForDecision": "String",
@@ -105,8 +124,18 @@ CRITICAL INSTRUCTION: For "sectionAnalysis", you MUST dynamically extract and an
       "suggestions": ["String"], "optimizedVersion": "String", "impactfulLines": ["String"], "weakLines": ["String"]
     }}
   }},
+  "aiImprovements": {{
+    "betterSummary": "String",
+    "strongerBulletPoints": ["String"],
+    "atsKeywordsToAdd": ["String"],
+    "powerActionVerbs": ["String"],
+    "formattingTips": ["String"]
+  }},
   "improvementRoadmap": [
     {{"priority": "High", "action": "String", "impact": "String", "timeToComplete": "String"}}
+  ],
+  "learningPath": [
+    {{"skill": "String", "priority": "High", "reason": "String", "resources": ["String"]}}
   ]
 }}
 
@@ -148,9 +177,10 @@ CRITICAL: NEVER return placeholder questions like "Sample Question 1". Every que
     if resume_context:
         prompt = f"""{base_prompt_instructions}
 Base these deeply on the candidate's actual resume provided below.
+If "[TARGETED GAPS & MISSING AREAS TO PROBE]" is present, you MUST prioritize asking questions that directly test those missing skills, project flaws, and resume gaps.
 CRITICAL: You MUST provide a balanced mix of questions:
-1. Tools & Technologies (Heavily test their depth of knowledge on specific programming languages, frameworks, and libraries listed in their resume).
-2. Project-based questions (asking about specific architectural decisions or challenges in their listed projects).
+1. Tools & Technologies (Heavily test their depth of knowledge on specific programming languages, frameworks, and libraries listed in their resume, as well as missing critical skills).
+2. Project-based questions (asking about specific architectural decisions, flaws, or challenges in their listed projects).
 3. Work experience-based questions (asking about their specific roles, impact, and real-world scenarios).
 WARNING: Do NOT solely focus on deep technical project parts. Ensure you ask direct, hard technical questions about their tools and technologies.
 
@@ -174,15 +204,15 @@ Return ONLY a JSON array of objects: [{{"question": "string", "category": "strin
         raise ValueError("Invalid JSON format for questions.")
 
     try:
-        raw_text = _orchestrate_gemini_fallback(prompt)
+        raw_text = _orchestrate_groq_fallback(prompt)
         return process_result(raw_text)
-    except Exception as e_gemini:
-        print(f"[Fallback Triggered] Gemini Question generation failed: {e_gemini}. Trying Groq...")
+    except Exception as e_groq:
+        print(f"[Fallback Triggered] Groq Question generation failed: {e_groq}. Trying Gemini...")
         try:
-            raw_text = _orchestrate_groq_fallback(prompt)
+            raw_text = _orchestrate_gemini_fallback(prompt)
             return process_result(raw_text)
-        except Exception as e_groq:
-            print(f"[Fallback Triggered] Groq Question generation failed: {e_groq}. Using algorithmic fallback.")
+        except Exception as e_gemini:
+            print(f"[Fallback Triggered] Gemini Question generation failed: {e_gemini}. Using algorithmic fallback.")
             return get_dynamic_fallback_questions(role, type, difficulty, count)
 
 
@@ -219,15 +249,15 @@ Return ONLY a JSON object: {{"question": "string", "category": "string"}}"""
         raise ValueError("Invalid JSON format for next question.")
 
     try:
-        raw_text = _orchestrate_gemini_fallback(prompt)
+        raw_text = _orchestrate_groq_fallback(prompt)
         return process_result(raw_text)
-    except Exception as e_gemini:
-        print(f"[Fallback Triggered] Gemini Next Question failed: {e_gemini}. Trying Groq...")
+    except Exception as e_groq:
+        print(f"[Fallback Triggered] Groq Next Question failed: {e_groq}. Trying Gemini...")
         try:
-            raw_text = _orchestrate_groq_fallback(prompt)
+            raw_text = _orchestrate_gemini_fallback(prompt)
             return process_result(raw_text)
-        except Exception as e_groq:
-            print(f"[Fallback Triggered] Groq Next Question failed: {e_groq}. Using fallback.")
+        except Exception as e_gemini:
+            print(f"[Fallback Triggered] Gemini Next Question failed: {e_gemini}. Using fallback.")
             return {"question": f"Could you elaborate more on your experience with {role} technologies?", "category": "General"}
 
 
@@ -260,13 +290,13 @@ Return ONLY valid JSON:
         raise ValueError("Invalid JSON format for answer evaluation.")
 
     try:
-        raw_text = _orchestrate_gemini_fallback(prompt)
+        raw_text = _orchestrate_groq_fallback(prompt)
         return process_eval(raw_text)
-    except Exception as e_gemini:
-        print(f"[Fallback Triggered] Gemini Answer evaluation failed: {e_gemini}. Trying Groq...")
+    except Exception as e_groq:
+        print(f"[Fallback Triggered] Groq Answer evaluation failed: {e_groq}. Trying Gemini...")
         try:
-            raw_text = _orchestrate_groq_fallback(prompt)
+            raw_text = _orchestrate_gemini_fallback(prompt)
             return process_eval(raw_text)
-        except Exception as e_groq:
-            print(f"[Fallback Triggered] Groq Answer evaluation failed: {e_groq}. Using algorithmic fallback.")
+        except Exception as e_gemini:
+            print(f"[Fallback Triggered] Gemini Answer evaluation failed: {e_gemini}. Using algorithmic fallback.")
             return get_fallback_answer_evaluation(question, answer, role)

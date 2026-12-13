@@ -135,6 +135,35 @@ export default function ResumeAnalyzer() {
   const [lastUpdated, setLastUpdated] = useState('');
   const [localStats, setLocalStats] = useState({ words: 0, keywords: 0, totalKeywords: 0 });
 
+  const startTargetedInterview = () => {
+    if (!result) return;
+    const missingSkills = result.skillAnalysis?.missingCriticalSkills || [];
+    const missingKeywords = result.atsEngine?.missingKeywords || [];
+    const projectFlaws = (result.projectAnalysis || []).flatMap(p =>
+      (p.flaws || p.suggestions || []).map(f => `${p.name}: ${f}`)
+    );
+    const missingSections = result.missingEverything?.missingSections || [];
+    const criticalGaps = result.missingEverything?.criticalGapsSummary || '';
+
+    const focusLines = [];
+    if (missingSkills.length) focusLines.push(`Missing Critical Skills: ${missingSkills.join(', ')}`);
+    if (missingKeywords.length) focusLines.push(`Missing ATS Keywords: ${missingKeywords.join(', ')}`);
+    if (projectFlaws.length) focusLines.push(`Project Flaws & Gaps:\n- ${projectFlaws.slice(0, 6).join('\n- ')}`);
+    if (missingSections.length) focusLines.push(`Missing Resume Sections: ${missingSections.join(', ')}`);
+    if (criticalGaps) focusLines.push(`Critical Gaps Summary: ${criticalGaps}`);
+
+    sessionStorage.setItem('targetedInterviewContext', JSON.stringify({
+      resume_id: result.resume_id,
+      role: targetRole,
+      experience: experienceLevel.includes('Fresher') ? 'Entry Level (0-1 yrs)' :
+                  experienceLevel.includes('Junior') ? 'Junior (1-3 yrs)' :
+                  experienceLevel.includes('Mid') ? 'Mid-Level (3-5 yrs)' : 'Senior (5-8+ yrs)',
+      focus_areas: focusLines.join('\n\n')
+    }));
+
+    router.push('/interview?autoStart=1');
+  };
+
   const downloadReport = async () => {
     if (!result || !result.resume_id) return;
     try {
@@ -660,6 +689,23 @@ export default function ResumeAnalyzer() {
             {result && (
               <motion.div key="result" initial={{ opacity: 0, y: 15 }} animate={{ opacity: 1, y: 0 }} className="space-y-6">
                 
+                {/* Targeted Mock Interview Wrap-up CTA */}
+                <div className="bg-gradient-to-r from-indigo-600 to-purple-600 rounded-2xl p-5 text-white shadow-lg flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+                  <div className="space-y-1">
+                    <div className="inline-flex items-center gap-1.5 text-[10px] font-extrabold uppercase tracking-widest bg-white/15 px-2.5 py-0.5 rounded-full">
+                      <Zap size={11} /> Wrap Up With Mock Interview
+                    </div>
+                    <h3 className="text-base font-extrabold">Ready to test yourself on your missing skills & project gaps?</h3>
+                    <p className="text-xs text-indigo-100">Launch a targeted mock interview immediately based on this resume analysis — no setup needed.</p>
+                  </div>
+                  <button
+                    onClick={startTargetedInterview}
+                    className="shrink-0 flex items-center gap-2 px-5 py-2.5 rounded-xl bg-white text-indigo-700 font-extrabold text-xs hover:bg-indigo-50 transition-all shadow-md cursor-pointer"
+                  >
+                    <Rocket size={15} /> Start Mock Interview <ChevronRight size={14} />
+                  </button>
+                </div>
+
                 {/* Tab selector bar */}
                 <div className="flex flex-wrap gap-3 pb-2 items-center">
                   {TABS.map((tab, i) => (

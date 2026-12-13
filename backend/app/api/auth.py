@@ -89,6 +89,61 @@ def login(form_data: OAuth2PasswordRequestForm = Depends(), db: Session = Depend
         }
     }
 
+class SupabaseLoginRequest(BaseModel):
+    access_token: str
+
+@router.post("/supabase-login", response_model=Token)
+def supabase_login(request: SupabaseLoginRequest, db: Session = Depends(get_db)):
+    import requests
+    
+    # Use the known Supabase URL and anon key from the frontend environment
+    supabase_url = "https://jawtbnikrjizpqdjmxzx.supabase.co"
+    supabase_anon_key = "sb_publishable__W7-8MjBJV8Sx-3QZVj0jw_wJNjAJX0"
+    
+    # Securely verify the token by fetching the user profile from Supabase API
+    resp = requests.get(
+        f"{supabase_url}/auth/v1/user", 
+        headers={
+            "Authorization": f"Bearer {request.access_token}",
+            "apikey": supabase_anon_key
+        }
+    )
+    if resp.status_code != 200:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Invalid Supabase token",
+        )
+        
+    user_data = resp.json()
+    email = user_data.get("email")
+    if not email:
+        raise HTTPException(status_code=400, detail="No email associated with this Supabase account")
+        
+    user = db.query(models.User).filter(models.User.email == email).first()
+    if not user:
+        # Auto-create user on first login
+        full_name = user_data.get("user_metadata", {}).get("full_name", email.split("@")[0])
+        user = models.User(
+            email=email,
+            full_name=full_name,
+            hashed_password="oauth_managed_no_password"
+        )
+        db.add(user)
+        db.commit()
+        db.refresh(user)
+        
+    # Generate custom JWT for our backend
+    access_token = create_access_token(data={"sub": user.email})
+    return {
+        "access_token": access_token, 
+        "token_type": "bearer",
+        "user": {
+            "id": user.id,
+            "email": user.email,
+            "full_name": user.full_name
+        }
+    }
+
 class ForgotPasswordRequest(BaseModel):
     email: str
 
