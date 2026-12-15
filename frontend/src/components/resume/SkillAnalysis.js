@@ -4,6 +4,7 @@ import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, Cell } from 
 
 export default function SkillAnalysis({ data }) {
   const skills = data?.skillAnalysis || {};
+  const missingEverything = data?.missingEverything || {};
 
   const barData = [
     { name: 'Strength', value: skills.skillStrengthScore || 0 },
@@ -94,6 +95,42 @@ export default function SkillAnalysis({ data }) {
         <div className="glass" style={{ padding: 20, borderLeft: '4px solid #818cf8' }}>
           <p style={{ fontSize: 12, fontWeight: 800, color: '#a5b4fc', textTransform: 'uppercase', letterSpacing: 1, marginBottom: 8 }}>🧠 AI Skill Gap Analysis</p>
           <p style={{ fontSize: 14, color: '#e2e8f0', lineHeight: 1.8, fontWeight: 500 }}>{skills.skillGapAnalysis}</p>
+        </div>
+      )}
+
+      {/* Missing Everything Audit */}
+      {(missingEverything.criticalGapsSummary || missingEverything.missingSections?.length > 0 || missingEverything.missingMetrics?.length > 0 || missingEverything.missingLinksOrCerts?.length > 0) && (
+        <div className="glass" style={{ padding: 20, borderLeft: '4px solid #ef4444', display: 'flex', flexDirection: 'column', gap: 12 }}>
+          <p style={{ fontSize: 12, fontWeight: 800, color: '#f87171', textTransform: 'uppercase', letterSpacing: 1 }}>🔍 Complete Missing Audit (Everything Missing)</p>
+          {missingEverything.criticalGapsSummary && (
+            <p style={{ fontSize: 13, color: '#e2e8f0', lineHeight: 1.7 }}>{missingEverything.criticalGapsSummary}</p>
+          )}
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: 12 }}>
+            {missingEverything.missingSections?.length > 0 && (
+              <div style={{ padding: 12, background: 'rgba(239,68,68,0.08)', borderRadius: 10, border: '1px solid rgba(239,68,68,0.2)' }}>
+                <p style={{ fontSize: 11, fontWeight: 700, color: '#fca5a5', marginBottom: 6 }}>Missing Sections</p>
+                <ul style={{ fontSize: 12, color: '#e2e8f0', display: 'flex', flexDirection: 'column', gap: 4 }}>
+                  {missingEverything.missingSections.map((m, i) => <li key={i}>• {m}</li>)}
+                </ul>
+              </div>
+            )}
+            {missingEverything.missingMetrics?.length > 0 && (
+              <div style={{ padding: 12, background: 'rgba(245,158,11,0.08)', borderRadius: 10, border: '1px solid rgba(245,158,11,0.2)' }}>
+                <p style={{ fontSize: 11, fontWeight: 700, color: '#fcd34d', marginBottom: 6 }}>Missing Metrics / Impact</p>
+                <ul style={{ fontSize: 12, color: '#e2e8f0', display: 'flex', flexDirection: 'column', gap: 4 }}>
+                  {missingEverything.missingMetrics.map((m, i) => <li key={i}>• {m}</li>)}
+                </ul>
+              </div>
+            )}
+            {missingEverything.missingLinksOrCerts?.length > 0 && (
+              <div style={{ padding: 12, background: 'rgba(99,102,241,0.08)', borderRadius: 10, border: '1px solid rgba(99,102,241,0.2)' }}>
+                <p style={{ fontSize: 11, fontWeight: 700, color: '#a5b4fc', marginBottom: 6 }}>Missing Links & Certifications</p>
+                <ul style={{ fontSize: 12, color: '#e2e8f0', display: 'flex', flexDirection: 'column', gap: 4 }}>
+                  {missingEverything.missingLinksOrCerts.map((m, i) => <li key={i}>• {m}</li>)}
+                </ul>
+              </div>
+            )}
+          </div>
         </div>
       )}
     </div>

@@ -40,7 +40,8 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-# API Routes
+from app.api import routes, auth, mock_interview, resume
+
 app.include_router(
     auth.router,
     prefix=f"{settings.API_V1_STR}/auth",
@@ -51,6 +52,18 @@ app.include_router(
     routes.router,
     prefix=settings.API_V1_STR,
     tags=["Core APIs"]
+)
+
+app.include_router(
+    mock_interview.router,
+    prefix=f"{settings.API_V1_STR}/interviews",
+    tags=["Mock Interviews"]
+)
+
+app.include_router(
+    resume.router,
+    prefix=f"{settings.API_V1_STR}/resumes",
+    tags=["Resume Intelligence Engine"]
 )
 
 # Root Endpoint

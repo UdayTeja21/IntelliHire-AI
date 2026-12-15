@@ -115,7 +115,11 @@ export default function Dashboard() {
             
             <div className="relative w-full h-full flex items-center justify-center transform scale-110">
               {/* Back Card */}
-              <div className="absolute top-[15%] right-[20%] w-[240px] h-[160px] bg-white dark:bg-[#1a1f33] rounded-2xl shadow-[0_20px_40px_-15px_rgba(99,102,241,0.2)] border border-white/60 dark:border-white/10 transform rotate-[8deg] translate-x-8 p-4">
+              <motion.div
+                animate={{ y: [0, -8, 0], rotate: [8, 10, 8] }}
+                transition={{ duration: 5, repeat: Infinity, ease: "easeInOut" }}
+                className="absolute top-[15%] right-[20%] w-[240px] h-[160px] bg-white dark:bg-[#1a1f33] rounded-2xl shadow-[0_20px_40px_-15px_rgba(99,102,241,0.2)] border border-white/60 dark:border-white/10 translate-x-8 p-4"
+              >
                 <div className="flex gap-2 mb-3">
                   <div className="w-8 h-8 rounded bg-indigo-50 dark:bg-indigo-500/20"></div>
                   <div className="flex-1 space-y-1.5 py-1">
@@ -129,10 +133,14 @@ export default function Dashboard() {
                   <div className="w-full h-12 bg-indigo-400 dark:bg-indigo-600/50 rounded-t-sm"></div>
                   <div className="w-full h-8 bg-indigo-100 dark:bg-indigo-900/50 rounded-t-sm"></div>
                 </div>
-              </div>
+              </motion.div>
 
               {/* Front Card */}
-              <div className="absolute top-[35%] right-[35%] w-[220px] h-[140px] bg-white/95 dark:bg-[#151a2b]/95 backdrop-blur-sm rounded-2xl shadow-[0_25px_50px_-12px_rgba(0,0,0,0.1)] border border-white dark:border-white/10 transform -rotate-[4deg] p-5 flex items-center gap-4">
+              <motion.div
+                animate={{ y: [0, 7, 0], rotate: [-4, -2, -4] }}
+                transition={{ duration: 4.5, repeat: Infinity, ease: "easeInOut", delay: 0.4 }}
+                className="absolute top-[35%] right-[35%] w-[220px] h-[140px] bg-white/95 dark:bg-[#151a2b]/95 backdrop-blur-sm rounded-2xl shadow-[0_25px_50px_-12px_rgba(0,0,0,0.1)] border border-white dark:border-white/10 p-5 flex items-center gap-4"
+              >
                 <div className="w-16 h-20 bg-indigo-50 dark:bg-indigo-500/10 rounded-xl border border-indigo-100/50 dark:border-indigo-500/20"></div>
                 <div className="flex-1 space-y-3">
                   <div className="flex items-center gap-2">
@@ -148,14 +156,18 @@ export default function Dashboard() {
                     <div className="h-2 bg-slate-100 dark:bg-white/10 rounded-full w-5/6"></div>
                   </div>
                 </div>
-              </div>
+              </motion.div>
 
               {/* Score Badge */}
-              <div className="absolute top-[20%] right-[15%] w-14 h-14 bg-white dark:bg-[#1a1f33] rounded-full shadow-xl border border-slate-50 dark:border-white/5 flex items-center justify-center transform translate-y-4">
+              <motion.div
+                animate={{ y: [0, -10, 0], scale: [1, 1.05, 1] }}
+                transition={{ duration: 3.8, repeat: Infinity, ease: "easeInOut", delay: 0.2 }}
+                className="absolute top-[20%] right-[15%] w-14 h-14 bg-white dark:bg-[#1a1f33] rounded-full shadow-xl border border-slate-50 dark:border-white/5 flex items-center justify-center translate-y-4"
+              >
                 <div className="w-12 h-12 rounded-full border-[3px] border-emerald-400 dark:border-emerald-500 flex items-center justify-center">
                   <span className="text-sm font-extrabold text-slate-800 dark:text-white">92</span>
                 </div>
-              </div>
+              </motion.div>
               
               {/* Star sparkles */}
               <svg className="absolute top-[25%] left-[20%] w-4 h-4 text-white dark:text-indigo-300" viewBox="0 0 24 24" fill="currentColor">
@@ -170,7 +182,8 @@ export default function Dashboard() {
 
         {/* Action Buttons Column */}
         <div className="flex flex-col gap-4 w-full lg:w-[320px] flex-shrink-0">
-          <Link href="/interview" className="flex items-center p-4 bg-white dark:bg-[#121629] rounded-2xl border border-slate-100 dark:border-white/5 shadow-[0_2px_10px_-4px_rgba(0,0,0,0.05)] hover:shadow-md transition-shadow group">
+          <motion.div initial={{ opacity: 0, x: 16 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 0.1 }} whileHover={{ y: -3, scale: 1.015 }} whileTap={{ scale: 0.98 }}>
+          <Link href="/interview" className="flex items-center p-4 bg-white dark:bg-[#121629] rounded-2xl border border-slate-100 dark:border-white/5 shadow-[0_2px_10px_-4px_rgba(0,0,0,0.05)] hover:shadow-lg transition-shadow group">
             <div className="w-12 h-12 rounded-full bg-indigo-600 flex items-center justify-center mr-4 shadow-inner">
               <Mic size={20} className="text-white" />
             </div>
@@ -179,11 +192,13 @@ export default function Dashboard() {
               <p className="text-xs text-slate-500 dark:text-slate-400 font-medium">Practice with AI interviewers</p>
             </div>
             <div className="w-8 h-8 rounded-full border border-slate-100 dark:border-white/5 flex items-center justify-center group-hover:bg-slate-50 dark:group-hover:bg-white/5 transition-colors">
-              <ArrowRight size={14} className="text-slate-400 dark:text-slate-500 group-hover:text-slate-700 dark:group-hover:text-white" />
+              <ArrowRight size={14} className="text-slate-400 dark:text-slate-500 group-hover:text-slate-700 dark:group-hover:text-white transition-transform group-hover:translate-x-0.5" />
             </div>
           </Link>
+          </motion.div>
 
-          <Link href="/resume" className="flex items-center p-4 bg-white dark:bg-[#121629] rounded-2xl border border-slate-100 dark:border-white/5 shadow-[0_2px_10px_-4px_rgba(0,0,0,0.05)] hover:shadow-md transition-shadow group">
+          <motion.div initial={{ opacity: 0, x: 16 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 0.2 }} whileHover={{ y: -3, scale: 1.015 }} whileTap={{ scale: 0.98 }}>
+          <Link href="/resume" className="flex items-center p-4 bg-white dark:bg-[#121629] rounded-2xl border border-slate-100 dark:border-white/5 shadow-[0_2px_10px_-4px_rgba(0,0,0,0.05)] hover:shadow-lg transition-shadow group">
             <div className="w-12 h-12 rounded-full bg-emerald-500 flex items-center justify-center mr-4 shadow-inner">
               <FileText size={20} className="text-white" />
             </div>
@@ -192,11 +207,13 @@ export default function Dashboard() {
               <p className="text-xs text-slate-500 dark:text-slate-400 font-medium">Get AI feedback on your resume</p>
             </div>
             <div className="w-8 h-8 rounded-full border border-slate-100 dark:border-white/5 flex items-center justify-center group-hover:bg-slate-50 dark:group-hover:bg-white/5 transition-colors">
-              <ArrowRight size={14} className="text-slate-400 dark:text-slate-500 group-hover:text-slate-700 dark:group-hover:text-white" />
+              <ArrowRight size={14} className="text-slate-400 dark:text-slate-500 group-hover:text-slate-700 dark:group-hover:text-white transition-transform group-hover:translate-x-0.5" />
             </div>
           </Link>
+          </motion.div>
 
-          <Link href="/materials" className="flex items-center p-4 bg-white dark:bg-[#121629] rounded-2xl border border-slate-100 dark:border-white/5 shadow-[0_2px_10px_-4px_rgba(0,0,0,0.05)] hover:shadow-md transition-shadow group">
+          <motion.div initial={{ opacity: 0, x: 16 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 0.3 }} whileHover={{ y: -3, scale: 1.015 }} whileTap={{ scale: 0.98 }}>
+          <Link href="/materials" className="flex items-center p-4 bg-white dark:bg-[#121629] rounded-2xl border border-slate-100 dark:border-white/5 shadow-[0_2px_10px_-4px_rgba(0,0,0,0.05)] hover:shadow-lg transition-shadow group">
             <div className="w-12 h-12 rounded-full bg-orange-500 flex items-center justify-center mr-4 shadow-inner">
               <UploadCloud size={20} className="text-white" />
             </div>
@@ -205,17 +222,18 @@ export default function Dashboard() {
               <p className="text-xs text-slate-500 dark:text-slate-400 font-medium">Upload notes or documents</p>
             </div>
             <div className="w-8 h-8 rounded-full border border-slate-100 dark:border-white/5 flex items-center justify-center group-hover:bg-slate-50 dark:group-hover:bg-white/5 transition-colors">
-              <ArrowRight size={14} className="text-slate-400 dark:text-slate-500 group-hover:text-slate-700 dark:group-hover:text-white" />
+              <ArrowRight size={14} className="text-slate-400 dark:text-slate-500 group-hover:text-slate-700 dark:group-hover:text-white transition-transform group-hover:translate-x-0.5" />
             </div>
           </Link>
+          </motion.div>
         </div>
       </div>
 
       {/* ─── ROW 2: Stat Cards ─── */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
         {/* Card 1 */}
-        <motion.div initial={{ opacity: 0, y: 15 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.1 }}
-          className="bg-white dark:bg-[#121629] p-5 rounded-2xl border border-slate-100 dark:border-white/5 shadow-sm flex flex-col relative overflow-hidden">
+        <motion.div initial={{ opacity: 0, y: 15 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.1 }} whileHover={{ y: -4, scale: 1.02 }}
+          className="bg-white dark:bg-[#121629] p-5 rounded-2xl border border-slate-100 dark:border-white/5 shadow-sm hover:shadow-md transition-shadow flex flex-col relative overflow-hidden">
           <div className="flex items-start gap-4 mb-2">
             <div className="w-10 h-10 rounded-xl flex items-center justify-center bg-indigo-600 text-white shadow-sm shrink-0">
               <TrendingUp size={20} />
@@ -240,8 +258,8 @@ export default function Dashboard() {
         </motion.div>
 
         {/* Card 2 */}
-        <motion.div initial={{ opacity: 0, y: 15 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.2 }}
-          className="bg-white dark:bg-[#121629] p-5 rounded-2xl border border-slate-100 dark:border-white/5 shadow-sm flex flex-col relative overflow-hidden">
+        <motion.div initial={{ opacity: 0, y: 15 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.2 }} whileHover={{ y: -4, scale: 1.02 }}
+          className="bg-white dark:bg-[#121629] p-5 rounded-2xl border border-slate-100 dark:border-white/5 shadow-sm hover:shadow-md transition-shadow flex flex-col relative overflow-hidden">
           <div className="flex items-start gap-4 mb-2">
             <div className="w-10 h-10 rounded-xl flex items-center justify-center bg-blue-500 text-white shadow-sm shrink-0">
               <Calendar size={20} />
@@ -265,8 +283,8 @@ export default function Dashboard() {
         </motion.div>
 
         {/* Card 3 */}
-        <motion.div initial={{ opacity: 0, y: 15 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.3 }}
-          className="bg-white dark:bg-[#121629] p-5 rounded-2xl border border-slate-100 dark:border-white/5 shadow-sm flex flex-col relative overflow-hidden">
+        <motion.div initial={{ opacity: 0, y: 15 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.3 }} whileHover={{ y: -4, scale: 1.02 }}
+          className="bg-white dark:bg-[#121629] p-5 rounded-2xl border border-slate-100 dark:border-white/5 shadow-sm hover:shadow-md transition-shadow flex flex-col relative overflow-hidden">
           <div className="flex items-start gap-4 mb-2">
             <div className="w-10 h-10 rounded-xl flex items-center justify-center bg-emerald-500 text-white shadow-sm shrink-0">
               <Shield size={20} />
@@ -290,8 +308,8 @@ export default function Dashboard() {
         </motion.div>
 
         {/* Card 4 */}
-        <motion.div initial={{ opacity: 0, y: 15 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.4 }}
-          className="bg-white dark:bg-[#121629] p-5 rounded-2xl border border-slate-100 dark:border-white/5 shadow-sm flex flex-col relative overflow-hidden">
+        <motion.div initial={{ opacity: 0, y: 15 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.4 }} whileHover={{ y: -4, scale: 1.02 }}
+          className="bg-white dark:bg-[#121629] p-5 rounded-2xl border border-slate-100 dark:border-white/5 shadow-sm hover:shadow-md transition-shadow flex flex-col relative overflow-hidden">
           <div className="flex items-start gap-4 mb-2">
             <div className="w-10 h-10 rounded-xl flex items-center justify-center bg-orange-500 text-white shadow-sm shrink-0">
               <Zap size={20} />

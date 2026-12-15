@@ -20,7 +20,7 @@ def generate_groq(prompt: str, max_retries: int = 2) -> str:
         "Content-Type": "application/json"
     }
     payload = {
-        "model": "llama-3.3-70b-versatile",
+        "model": "openai/gpt-oss-120b",
         "messages": [
             {"role": "system", "content": "You are an elite technical recruiter and AI engine. You strictly output valid JSON without markdown wrapping."},
             {"role": "user", "content": prompt}

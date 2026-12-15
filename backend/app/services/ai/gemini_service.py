@@ -6,19 +6,16 @@ import logging
 
 logger = logging.getLogger(__name__)
 
-def generate_gemini(prompt: str, max_retries: int = 2) -> str:
+def generate_gemini(prompt: str, max_retries: int = 0) -> str:
     """
-    Calls Gemini 2.0 Flash with retry logic and strict timeouts.
+    Calls Gemini 3.1 Flash Lite with retry logic and strict timeouts.
     """
     if not settings.GEMINI_API_KEY:
         raise ValueError("GEMINI_API_KEY is not set.")
         
     genai.configure(api_key=settings.GEMINI_API_KEY, transport="rest")
     
-    # We configure generation config to prevent excessive length and enforce timeout
-    # However, timeout is not directly supported in the model config, so we handle it 
-    # via the retries and relying on the underlying grpc timeout defaults.
-    model = genai.GenerativeModel("gemini-2.0-flash")
+    model = genai.GenerativeModel("gemini-3.1-flash-lite")
     
     for attempt in range(max_retries + 1):
         try:
@@ -26,7 +23,7 @@ def generate_gemini(prompt: str, max_retries: int = 2) -> str:
             response = model.generate_content(
                 prompt, 
                 generation_config={"response_mime_type": "application/json"},
-                request_options={"timeout": 60}
+                request_options={"timeout": 25}
             )
             return response.text
         except Exception as e:

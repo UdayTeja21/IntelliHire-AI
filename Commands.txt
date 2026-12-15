@@ -1,0 +1,43 @@
+To run the newly structured Campus Career Success Platform locally, you will need to open three separate terminal windows (and ensure you have Redis running).
+
+Here are the commands to run each service:
+
+1. Start the Redis Server
+Celery background jobs require Redis to be running. If you have Docker installed, you can start a Redis instance quickly:
+
+bash
+
+
+docker run -d -p 6379:6379 redis
+(If you already have Redis installed natively on Windows, just ensure the Redis service is running).
+
+2. Start the FastAPI Backend
+Open a terminal, navigate to the backend directory, activate the virtual environment, and start the API server:
+
+bash
+
+
+cd "c:\Uday\My Projects\IntelliHire AI\backend"
+.\venv\Scripts\activate
+uvicorn main:app --reload --port 8000
+3. Start the Celery Background Worker
+Open a second terminal, navigate to the backend directory, activate the virtual environment, and start the Celery worker to process the AI mock interviews and resumes:
+
+bash
+
+
+cd "c:\Uday\My Projects\IntelliHire AI\backend"
+.\venv\Scripts\activate
+celery -A app.worker worker --loglevel=info --pool=solo
+(Note: --pool=solo is highly recommended on Windows to prevent multiprocessing execution issues with Celery).
+
+4. Start the Next.js Frontend
+Open a third terminal, navigate to the frontend directory, and start the Next.js development server:
+
+bash
+
+
+cd "c:\Uday\My Projects\IntelliHire AI\frontend"
+npm install   # (Just to make sure all new UI packages are installed)
+npm run dev
+Once everything is running, you can open your browser to http://localhost:3000/student to see the new Career Command Center!

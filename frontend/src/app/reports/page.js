@@ -17,12 +17,17 @@ function StatCard({ icon: Icon, title, value, color, delay }) {
 
   return (
     <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay }}
-      className={`bg-white dark:bg-[#121629] p-5 flex items-center gap-5 rounded-2xl relative overflow-hidden group border border-slate-200 dark:border-white/5 shadow-sm hover:shadow-md transition-shadow`}>
+      whileHover={{ y: -5, scale: 1.02 }} whileTap={{ scale: 0.98 }}
+      className={`bg-white dark:bg-[#121629] p-5 flex items-center gap-5 rounded-2xl relative overflow-hidden group border border-slate-200 dark:border-white/5 shadow-sm hover:shadow-lg transition-shadow`}>
       <div className={`absolute inset-0 bg-gradient-to-r ${colorMap[color].split(' ')[0]} opacity-0 group-hover:opacity-100 transition-opacity duration-500`} />
       
-      <div className={`relative z-10 w-14 h-14 rounded-full flex items-center justify-center border shadow-sm ${colorMap[color].split(' ').slice(1).join(' ')}`}>
+      <motion.div
+        animate={{ y: [0, -3, 0] }}
+        transition={{ duration: 3.2, repeat: Infinity, ease: "easeInOut", delay }}
+        className={`relative z-10 w-14 h-14 rounded-full flex items-center justify-center border shadow-sm ${colorMap[color].split(' ').slice(1).join(' ')}`}
+      >
         <Icon size={24} />
-      </div>
+      </motion.div>
       <div className="relative z-10">
         <p className="text-sm font-bold text-slate-500 dark:text-slate-400 mb-1">{title}</p>
         <p className="text-3xl font-extrabold text-slate-800 dark:text-slate-200">{value}</p>
@@ -166,17 +171,26 @@ export default function Reports() {
     <div className="py-6 space-y-8 max-w-7xl mx-auto fade-in">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div className="flex items-center gap-4">
-          <div className="w-14 h-14 rounded-2xl bg-indigo-50 dark:bg-indigo-500/10 flex items-center justify-center border border-indigo-100 dark:border-indigo-500/20 shadow-sm">
+          <motion.div
+            animate={{ y: [0, -4, 0] }}
+            transition={{ duration: 3.5, repeat: Infinity, ease: "easeInOut" }}
+            className="w-14 h-14 rounded-2xl bg-indigo-50 dark:bg-indigo-500/10 flex items-center justify-center border border-indigo-100 dark:border-indigo-500/20 shadow-sm"
+          >
             <BarChart2 className="text-indigo-600 dark:text-indigo-400" size={28} />
-          </div>
+          </motion.div>
           <div>
             <h1 className="text-3xl font-extrabold text-transparent bg-clip-text bg-gradient-to-r from-indigo-600 to-purple-600 dark:from-indigo-400 dark:to-purple-400">Analytics & Reports</h1>
             <p className="text-slate-500 dark:text-slate-400 text-sm mt-1 font-medium">Deep dive into your interview and resume metrics.</p>
           </div>
         </div>
-        <button onClick={handleExport} className="flex items-center gap-2 bg-white dark:bg-[#121629] border border-slate-200 dark:border-white/10 hover:bg-slate-50 dark:hover:bg-[#1a1f33] px-5 py-2.5 rounded-xl text-sm font-bold text-slate-700 dark:text-slate-300 transition-colors shadow-sm">
+        <motion.button
+          whileHover={{ scale: 1.04, y: -1 }}
+          whileTap={{ scale: 0.96 }}
+          onClick={handleExport}
+          className="flex items-center gap-2 bg-white dark:bg-[#121629] border border-slate-200 dark:border-white/10 hover:bg-slate-50 dark:hover:bg-[#1a1f33] px-5 py-2.5 rounded-xl text-sm font-bold text-slate-700 dark:text-slate-300 transition-colors shadow-sm cursor-pointer"
+        >
           <Download size={16} /> Export Data
-        </button>
+        </motion.button>
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
@@ -187,8 +201,8 @@ export default function Reports() {
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.4 }}
-          className="bg-white dark:bg-[#121629] border border-slate-200 dark:border-white/5 shadow-sm rounded-3xl min-h-[400px] p-8 flex flex-col lg:col-span-2 relative overflow-hidden">
+        <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.4 }} whileHover={{ y: -3 }}
+          className="bg-white dark:bg-[#121629] border border-slate-200 dark:border-white/5 shadow-sm hover:shadow-md transition-shadow rounded-3xl min-h-[400px] p-8 flex flex-col lg:col-span-2 relative overflow-hidden">
           
           <div className="absolute top-0 right-0 w-64 h-64 bg-indigo-50 dark:bg-indigo-500/10 rounded-full blur-3xl pointer-events-none" />
 
@@ -229,8 +243,8 @@ export default function Reports() {
           </div>
         </motion.div>
 
-        <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.5 }}
-          className="bg-white dark:bg-[#121629] border border-slate-200 dark:border-white/5 shadow-sm rounded-3xl min-h-[400px] p-6 flex flex-col items-center text-center">
+        <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.5 }} whileHover={{ y: -3 }}
+          className="bg-white dark:bg-[#121629] border border-slate-200 dark:border-white/5 shadow-sm hover:shadow-md transition-shadow rounded-3xl min-h-[400px] p-6 flex flex-col items-center text-center">
           <div className="mb-4">
             <h3 className="text-lg font-bold text-slate-900 dark:text-white">Recruiter Readiness</h3>
             <p className="text-xs text-slate-500 dark:text-slate-400 font-medium mt-1">Multi-dimensional skill breakdown</p>
