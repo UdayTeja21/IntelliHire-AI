@@ -71,7 +71,11 @@ const ATSGraphic = () => (
     <div className="absolute inset-0 bg-indigo-50 rounded-full blur-3xl pointer-events-none" />
 
     {/* ATS Score badge floating on left */}
-    <div className="absolute left-0 top-6 bg-white/90 backdrop-blur-md p-3.5 rounded-2xl border border-slate-200 shadow-xl flex items-center gap-3.5 rotate-[-8deg] z-20 scale-[0.85]">
+    <motion.div
+      animate={{ y: [0, -7, 0], rotate: [-8, -6, -8] }}
+      transition={{ duration: 4.2, repeat: Infinity, ease: "easeInOut" }}
+      className="absolute left-0 top-6 bg-white/90 backdrop-blur-md p-3.5 rounded-2xl border border-slate-200 shadow-xl flex items-center gap-3.5 z-20 scale-[0.85]"
+    >
       <div className="w-11 h-11 rounded-full border-2 border-emerald-500 flex flex-col items-center justify-center bg-emerald-50 shadow-sm">
         <span className="text-xs font-black text-emerald-600">92</span>
       </div>
@@ -79,10 +83,14 @@ const ATSGraphic = () => (
         <p className="text-[10px] font-black text-slate-500 uppercase tracking-wider">ATS Score</p>
         <p className="text-[8px] text-emerald-600 font-bold">Excellent match</p>
       </div>
-    </div>
+    </motion.div>
 
     {/* Resume Document card floating on right */}
-    <div className="absolute right-3 top-2 bg-white/95 backdrop-blur-md p-5 rounded-2xl border border-slate-200 shadow-xl w-44 rotate-[6deg] z-10">
+    <motion.div
+      animate={{ y: [0, 6, 0], rotate: [6, 8, 6] }}
+      transition={{ duration: 4.8, repeat: Infinity, ease: "easeInOut", delay: 0.4 }}
+      className="absolute right-3 top-2 bg-white/95 backdrop-blur-md p-5 rounded-2xl border border-slate-200 shadow-xl w-44 z-10"
+    >
       <div className="flex items-center gap-2 mb-3">
         <div className="w-2 h-2 rounded-full bg-indigo-500 shadow-sm" />
         <div className="w-14 h-1.5 bg-slate-200 rounded-full" />
@@ -101,7 +109,7 @@ const ATSGraphic = () => (
         <span className="w-2.5 bg-indigo-500 h-5 rounded-t-sm shadow-sm" />
         <span className="w-2.5 bg-purple-400 h-3 rounded-t-sm" />
       </div>
-    </div>
+    </motion.div>
     
     {/* Micro star sparkles */}
     <div className="absolute right-2 top-10 w-6 h-6 rounded-full bg-amber-50 flex items-center justify-center border border-amber-200 text-amber-500 shadow-sm rotate-12 animate-pulse">
@@ -531,17 +539,20 @@ export default function ResumeAnalyzer() {
                 )}
 
                 {/* Clean Analyze Trigger button */}
-                <button 
+                <motion.button 
+                  whileHover={resumeText.length >= 100 && !isAnalyzing ? { scale: 1.02, y: -1 } : {}}
+                  whileTap={resumeText.length >= 100 && !isAnalyzing ? { scale: 0.97 } : {}}
+                  transition={{ type: 'spring', stiffness: 400, damping: 25 }}
                   disabled={isAnalyzing || resumeText.length < 100}
                   onClick={() => runAnalysis(resumeText, targetRole, null, 'text', experienceLevel)}
                   className={`w-full flex items-center justify-center gap-2 py-2.5 rounded-xl font-extrabold text-xs transition-all shadow-sm ${
                     resumeText.length >= 100 
-                      ? 'bg-[#3b59df] hover:bg-[#2c45b8] text-white cursor-pointer'
+                      ? 'bg-[#3b59df] hover:bg-[#2c45b8] text-white cursor-pointer hover:shadow-md'
                       : 'bg-slate-100 dark:bg-[#1a1f33] text-slate-400 dark:text-slate-500 cursor-not-allowed border border-slate-200 dark:border-white/5'
                   }`}
                 >
                   <Sparkles size={14} /> Analyze Resume
-                </button>
+                </motion.button>
               </div>
             ) : (
               /* File drag-and-drop upload mode */
@@ -698,19 +709,24 @@ export default function ResumeAnalyzer() {
                     <h3 className="text-base font-extrabold">Ready to test yourself on your missing skills & project gaps?</h3>
                     <p className="text-xs text-indigo-100">Launch a targeted mock interview immediately based on this resume analysis — no setup needed.</p>
                   </div>
-                  <button
+                  <motion.button
+                    whileHover={{ scale: 1.04, y: -1 }}
+                    whileTap={{ scale: 0.96 }}
+                    transition={{ type: 'spring', stiffness: 420, damping: 22 }}
                     onClick={startTargetedInterview}
                     className="shrink-0 flex items-center gap-2 px-5 py-2.5 rounded-xl bg-white text-indigo-700 font-extrabold text-xs hover:bg-indigo-50 transition-all shadow-md cursor-pointer"
                   >
                     <Rocket size={15} /> Start Mock Interview <ChevronRight size={14} />
-                  </button>
+                  </motion.button>
                 </div>
 
                 {/* Tab selector bar */}
                 <div className="flex flex-wrap gap-3 pb-2 items-center">
                   {TABS.map((tab, i) => (
-                    <button 
+                    <motion.button 
                       key={tab} 
+                      whileHover={{ scale: 1.03 }}
+                      whileTap={{ scale: 0.96 }}
                       onClick={() => setActiveTab(i)} 
                       className={`px-5 py-2.5 rounded-xl text-sm font-bold cursor-pointer transition-all duration-300 shrink-0 ${
                         activeTab === i 
@@ -719,16 +735,18 @@ export default function ResumeAnalyzer() {
                       }`}
                     >
                       {tab}
-                    </button>
+                    </motion.button>
                   ))}
                   
                   {/* Download button */}
-                  <button 
+                  <motion.button 
+                    whileHover={{ scale: 1.03, y: -1 }}
+                    whileTap={{ scale: 0.96 }}
                     onClick={downloadReport} 
                     className="flex items-center gap-2 px-5 py-2.5 rounded-xl text-sm font-bold cursor-pointer border bg-indigo-50 dark:bg-indigo-500/10 border-indigo-200 dark:border-indigo-500/20 hover:bg-indigo-100 dark:hover:bg-indigo-500/30 text-indigo-700 dark:text-indigo-400 shrink-0 transition-colors ml-auto shadow-sm"
                   >
                     <Download size={15} /> Download Report
-                  </button>
+                  </motion.button>
 
                   {isAnalyzing && (
                     <div className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-indigo-50 dark:bg-indigo-500/10 border border-indigo-200 dark:border-indigo-500/20 text-sm font-bold text-indigo-600 dark:text-indigo-400 shrink-0 select-none">

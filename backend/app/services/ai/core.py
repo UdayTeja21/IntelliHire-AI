@@ -161,37 +161,37 @@ Resume:
             return validate_resume_scores(get_fallback_resume_analysis(resume_text, target_role))
 
 def generate_questions(role: str, type: str, difficulty: str, count: int = 10, resume_context: str = None, avoid_questions: list = None) -> list:
+    if count == 1:
+        role_name = role.split("|")[0].strip()
+        return [{
+            "question": f"Hi! Thanks for joining today. To kick things off for this {role_name} interview, could you briefly introduce yourself and walk me through your key skills?",
+            "category": "Introduction"
+        }]
+
     avoid_prompt = ""
     if avoid_questions and len(avoid_questions) > 0:
         avoid_str = "\n".join([f"- {q}" for q in avoid_questions])
         avoid_prompt = f"\nCRITICAL: DO NOT ask any of the following questions or anything highly similar, as the candidate has already answered them in the past:\n{avoid_str}\n"
 
-    base_prompt_instructions = f"""You are an elite technical recruiter from a top-tier MNC (like FAANG, Microsoft, Amazon) conducting a real-time conversational interview. Generate {count} {difficulty} {type} interview questions for the following candidate profile: '{role}'.
-(Note: The profile string contains the job role, experience level, and specific industry domain).
-You MUST precisely tailor the complexity and depth of the questions strictly based on the candidate's experience level in the profile string.
-You MUST ask REAL, pragmatic interview questions specific to the requested role and domain, exactly as they are asked in actual MNC interviews. 
-CRITICAL CATEGORY ENFORCEMENT: Since this is a {type} interview, you MUST ask ONLY {type} questions. Do NOT mix technical questions in an HR/Behavioral interview, and do NOT mix HR/Behavioral questions in a Technical interview.
-Make them highly UNIQUE, realistic, and challenging. DO NOT repeat standard or cliché interview questions.
-CRITICAL: NEVER return placeholder questions like "Sample Question 1". Every question must be fully fleshed out and realistic.{avoid_prompt}"""
+    base_prompt_instructions = f"""You are a realistic human interviewer conducting a {difficulty} {type} interview for: '{role}'.
+STRICT STYLE RULE:
+- Keep EVERY question SHORT, crisp, and natural as spoken aloud: 1 to 2 sentences maximum (under 25–30 words).
+- NEVER ask long multi-part paragraphs or combine multiple questions into one.
+- Ask ONLY {type} questions (no HR questions in Technical, no coding/tech questions in HR/Behavioral).{avoid_prompt}"""
 
     if resume_context:
         prompt = f"""{base_prompt_instructions}
-Base these deeply on the candidate's actual resume provided below.
-If "[TARGETED GAPS & MISSING AREAS TO PROBE]" is present, you MUST prioritize asking questions that directly test those missing skills, project flaws, and resume gaps.
-CRITICAL: You MUST provide a balanced mix of questions:
-1. Tools & Technologies (Heavily test their depth of knowledge on specific programming languages, frameworks, and libraries listed in their resume, as well as missing critical skills).
-2. Project-based questions (asking about specific architectural decisions, flaws, or challenges in their listed projects).
-3. Work experience-based questions (asking about their specific roles, impact, and real-world scenarios).
-WARNING: Do NOT solely focus on deep technical project parts. Ensure you ask direct, hard technical questions about their tools and technologies.
+Base the questions on the candidate's resume below (and any [TARGETED GAPS & MISSING AREAS TO PROBE] if present).
+Start with a brief self-intro, then 1-2 skill questions, 2-3 follow-ups per project (covering 2-3 projects max, ~6 project questions total), and finish with 3 core technical/missing-skill questions.
 
 Resume:
 {resume_context}
 
-Return ONLY a JSON array of objects: [{{"question": "string", "category": "string"}}]"""
+Return ONLY a JSON array of {count} objects: [{{"question": "string", "category": "string"}}]"""
     else:
         prompt = f"""{base_prompt_instructions}
 
-Return ONLY a JSON array of objects: [{{"question": "string", "category": "string"}}]"""
+Return ONLY a JSON array of {count} objects: [{{"question": "string", "category": "string"}}]"""
 
     def process_result(raw):
         res = extract_json_from_text(raw)
@@ -217,28 +217,38 @@ Return ONLY a JSON array of objects: [{{"question": "string", "category": "strin
 
 
 def generate_next_question(role: str, type: str, difficulty: str, history: list, resume_context: str = None) -> dict:
-    history_text = "\n".join([f"Q: {h['question']}\nA: {h['answer']}" for h in history])
-    
-    prompt = f"""You are an elite technical recruiter from a top-tier MNC (like FAANG, Microsoft, Amazon) conducting a real-time conversational interview for the following candidate profile: '{role}'.
-(Note: The profile string contains the job role, experience level, and specific industry domain).
-The interview type is {type} and the difficulty is {difficulty}.
+    history_text = "\n".join([f"Q{i+1}: {h['question']}\nA{i+1}: {h['answer']}" for i, h in enumerate(history)])
+    q_num = len(history) + 1
 
-CRITICAL CATEGORY ENFORCEMENT: Since this is a {type} interview, you MUST ask ONLY {type} questions. Do NOT mix technical questions in an HR/Behavioral interview, and do NOT mix HR/Behavioral questions in a Technical interview.
+    if type.lower() == "technical":
+        if q_num == 2:
+            stage_instruction = "STAGE (Q2 - Resume Skills): Based on their intro and resume skills, ask ONE short question about a core programming language, framework, or skill they listed."
+        elif q_num in (3, 4, 5):
+            stage_instruction = f"STAGE (Q{q_num} - Project 1 Deep-Dive): Ask a short, natural follow-up about their FIRST/main project (max 2-3 questions total on this project). Build directly on their last answer if Q4/Q5."
+        elif q_num in (6, 7):
+            stage_instruction = f"STAGE (Q{q_num} - Switch to Another Project): If their resume has a SECOND/THIRD project not yet covered, switch to that project now and ask a crisp question (or follow up on it). If they only have 1 project, ask a core technical skill question instead."
+        else:
+            stage_instruction = f"STAGE (Q{q_num} - Core Technical & Role Concepts): Move away from projects. Ask a crisp, practical technical or missing-skill question relevant to '{role}' (e.g., debugging, APIs, databases, system behavior, or role fundamentals)."
+    else:
+        stage_instruction = f"STAGE (Q{q_num} - {type}): Ask ONE short, realistic {type} follow-up question building naturally on their intro or previous answer."
 
-Here is the conversation history so far:
+    prompt = f"""You are a realistic human interviewer conducting a {difficulty} {type} interview for: '{role}'.
+This is Question {q_num} of 10.
+
+{stage_instruction}
+
+Conversation history so far:
 {history_text}
 """
     if resume_context:
         prompt += f"\nCandidate's Resume:\n{resume_context}\n"
-        
+
     prompt += """
-Based on the conversation history and the resume, generate the NEXT logical, realistic, and challenging follow-up question.
-You MUST precisely tailor the complexity and depth of the question strictly based on the candidate's experience level in the profile string.
-You MUST ask REAL, pragmatic interview questions specific to the domain, exactly as asked in real interviews. DO NOT ask random theoretical stuff.
-CRITICAL: Do NOT repeat previous questions. Ensure the question is highly UNIQUE. 
-WARNING: Do NOT solely focus on deep technical project parts. Ensure you actively ask direct, hard technical questions testing their depth of knowledge on the specific programming languages, tools, frameworks, and libraries listed in their resume.
-Probe deeper into their last answer or introduce a completely new, unexpected scenario related to the topic to test their adaptability.
-Return ONLY a JSON object: {{"question": "string", "category": "string"}}"""
+STRICT RULES:
+1. LENGTH: Maximum 1 to 2 short sentences (under 25-30 words). Sound like a real human speaking in an interview — NEVER ask long multi-part paragraphs.
+2. NATURAL FLOW: Acknowledge or build briefly on what they just said when following up, and never repeat a project/topic once 2-3 questions on it have already been asked.
+3. CATEGORY: Ask ONLY """ + type + """ questions.
+Return ONLY a JSON object: {"question": "string", "category": "string"}"""
 
     def process_result(raw):
         res = extract_json_from_text(raw)

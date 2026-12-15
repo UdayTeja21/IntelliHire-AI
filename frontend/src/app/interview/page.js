@@ -637,7 +637,12 @@ export default function Interview() {
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-5 items-start">
           
           {/* LEFT: Configure Interview Card (2 cols) */}
-          <div className="lg:col-span-2 bg-white dark:bg-[#121629] rounded-3xl md:rounded-2xl p-5 md:p-6 border border-slate-200 dark:border-white/5 shadow-sm relative overflow-hidden">
+          <motion.div
+            initial={{ opacity: 0, y: 18 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.45 }}
+            className="lg:col-span-2 bg-white dark:bg-[#121629] rounded-3xl md:rounded-2xl p-5 md:p-6 border border-slate-200 dark:border-white/5 shadow-sm relative overflow-hidden"
+          >
             {/* Design accents */}
             <div className="absolute top-0 right-0 w-24 h-24 bg-indigo-50 dark:bg-indigo-500/10 rounded-full blur-2xl pointer-events-none" />
             <div className="absolute bottom-0 left-0 w-32 h-32 bg-purple-50 dark:bg-purple-500/10 rounded-full blur-3xl pointer-events-none" />
@@ -783,10 +788,13 @@ export default function Interview() {
               </div>
 
               {/* Start button */}
-              <button 
-                onClick={startSession}
+              <motion.button 
+                whileHover={!isStarting ? { scale: 1.02, y: -1 } : {}}
+                whileTap={!isStarting ? { scale: 0.97 } : {}}
+                transition={{ type: 'spring', stiffness: 400, damping: 25 }}
+                onClick={() => startSession()}
                 disabled={isStarting}
-                className="w-full mt-2 flex items-center justify-center gap-2.5 py-3 rounded-2xl bg-[#3b59df] hover:bg-[#2c45b8] text-white font-bold text-sm cursor-pointer shadow-md transition-all duration-300 active:scale-[0.99] disabled:opacity-75 disabled:cursor-not-allowed"
+                className="w-full mt-2 flex items-center justify-center gap-2.5 py-3 rounded-2xl bg-[#3b59df] hover:bg-[#2c45b8] text-white font-bold text-sm cursor-pointer shadow-md hover:shadow-lg transition-all duration-300 disabled:opacity-75 disabled:cursor-not-allowed"
               >
                 {isStarting ? (
                   <>
@@ -799,9 +807,9 @@ export default function Interview() {
                     Start Interview
                   </>
                 )}
-              </button>
+              </motion.button>
             </div>
-          </div>
+          </motion.div>
 
           {/* RIGHT: Tips & Guide Column (1 col) */}
           <div className="space-y-6 lg:col-span-1">
@@ -990,18 +998,22 @@ export default function Interview() {
           </div>
 
           <div className="flex gap-4 flex-wrap justify-center mt-3 relative z-10">
-            <button 
+            <motion.button 
+              whileHover={{ scale: 1.04, y: -1 }}
+              whileTap={{ scale: 0.96 }}
               onClick={downloadInterviewReport}
               className="flex items-center justify-center gap-2.5 py-3 px-6 rounded-xl bg-[#3b59df] hover:bg-[#2c45b8] text-white font-bold text-sm cursor-pointer shadow-md transition-colors"
             >
               <Download size={16} /> Download Report
-            </button>
-            <button 
+            </motion.button>
+            <motion.button 
+              whileHover={{ scale: 1.04, y: -1 }}
+              whileTap={{ scale: 0.96 }}
               onClick={() => { setSession(null); setResults([]); setCurrentIndex(0); }}
               className="flex items-center justify-center gap-2.5 py-3 px-6 rounded-xl bg-white dark:bg-[#1a1f33] border border-slate-200 dark:border-white/10 hover:bg-slate-50 dark:hover:bg-[#252b43] text-slate-700 dark:text-slate-300 font-bold text-sm cursor-pointer transition-colors"
             >
               New Interview
-            </button>
+            </motion.button>
           </div>
         </div>
 
@@ -1141,16 +1153,18 @@ export default function Interview() {
             {currentIndex + 1} / 10
           </span>
           {results.length > 0 && !isEvaluating && (
-            <button
+            <motion.button
+              whileHover={{ scale: 1.04, y: -1 }}
+              whileTap={{ scale: 0.96 }}
               onClick={() => {
                 stopListening();
                 if ('speechSynthesis' in window) window.speechSynthesis.cancel();
                 setSession(prev => ({ ...prev, finished: true }));
               }}
-              className="px-3 py-1.5 rounded-xl text-xs font-bold bg-emerald-50 dark:bg-emerald-500/10 border border-emerald-200 dark:border-emerald-500/20 text-emerald-700 dark:text-emerald-400 hover:bg-emerald-100 dark:hover:bg-emerald-500/20 transition-colors cursor-pointer"
+              className="px-3.5 py-1.5 rounded-xl text-xs font-bold bg-emerald-50 dark:bg-emerald-500/10 border border-emerald-200 dark:border-emerald-500/20 text-emerald-700 dark:text-emerald-400 hover:bg-emerald-100 dark:hover:bg-emerald-500/20 transition-colors cursor-pointer shadow-sm"
             >
               Finish & View Feedback
-            </button>
+            </motion.button>
           )}
         </div>
       </div>
@@ -1259,9 +1273,9 @@ export default function Interview() {
       {/* Voice controls & Transcript panel */}
       <div className="bg-white dark:bg-[#121629] rounded-2xl p-5 border border-slate-200 dark:border-white/5 flex flex-col items-center gap-4 shadow-sm">
         
-        {/* Live Transcript Display */}
+        {/* Live Transcript Display (stays visible even during TTS so user can type anytime) */}
         <AnimatePresence>
-          {!isAiSpeaking && !isEvaluating ? (
+          {!isEvaluating ? (
             <motion.div
               initial={{ opacity: 0, height: 0 }}
               animate={{ opacity: 1, height: 'auto' }}
@@ -1278,25 +1292,54 @@ export default function Interview() {
                 placeholder={isListening ? "Listening in real time... Your words appear here as you speak (auto-submits after 6s pause)." : "Speak your answer or type it here."}
                 className={`w-full bg-slate-50 dark:bg-[#1a1f33] border border-slate-200 dark:border-white/10 rounded-xl px-5 py-4 text-slate-800 dark:text-slate-200 text-sm min-h-[100px] focus:outline-none focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 font-medium resize-y ${isListening ? 'bg-indigo-50/70 dark:bg-indigo-500/10 border-indigo-400' : ''}`}
               />
-              <button
-                onClick={submitAnswer}
-                disabled={(!isListening && !finalTranscript) || isEvaluating}
-                className="self-end px-6 py-2.5 rounded-xl bg-[#3b59df] hover:bg-[#2c45b8] text-white font-bold text-sm transition-all disabled:opacity-50 disabled:cursor-not-allowed shadow-sm"
-              >
-                {isListening ? 'Send Answer' : 'Submit Typed Answer'}
-              </button>
+              <div className="flex items-center justify-between gap-3">
+                {isAiSpeaking ? (
+                  <motion.button
+                    whileHover={{ scale: 1.03 }}
+                    whileTap={{ scale: 0.96 }}
+                    onClick={() => {
+                      if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+                      isAiSpeakingRef.current = false;
+                      setIsAiSpeaking(false);
+                    }}
+                    className="px-4 py-2 rounded-xl bg-slate-100 dark:bg-[#1a1f33] border border-slate-200 dark:border-white/10 text-xs font-bold text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-[#252b43] cursor-pointer transition-colors"
+                  >
+                    Skip AI Voice
+                  </motion.button>
+                ) : <div />}
+                <motion.button
+                  whileHover={(!isListening && !finalTranscript) || isEvaluating ? {} : { scale: 1.03, y: -1 }}
+                  whileTap={(!isListening && !finalTranscript) || isEvaluating ? {} : { scale: 0.96 }}
+                  transition={{ type: 'spring', stiffness: 400, damping: 24 }}
+                  onClick={() => {
+                    if (isAiSpeaking && 'speechSynthesis' in window) {
+                      window.speechSynthesis.cancel();
+                      isAiSpeakingRef.current = false;
+                      setIsAiSpeaking(false);
+                    }
+                    submitAnswer();
+                  }}
+                  disabled={(!isListening && !finalTranscript) || isEvaluating}
+                  className="px-6 py-2.5 rounded-xl bg-[#3b59df] hover:bg-[#2c45b8] text-white font-bold text-sm transition-all disabled:opacity-50 disabled:cursor-not-allowed shadow-sm hover:shadow-md cursor-pointer"
+                >
+                  {isListening ? 'Send Answer' : 'Submit Typed Answer'}
+                </motion.button>
+              </div>
             </motion.div>
           ) : null}
         </AnimatePresence>
 
         {/* Mic control Orb and Waveforms */}
         <div className="flex flex-col items-center gap-3">
-          <div 
+          <motion.div 
+            whileHover={{ scale: 1.08 }}
+            whileTap={{ scale: 0.92 }}
+            transition={{ type: 'spring', stiffness: 420, damping: 20 }}
             onClick={() => {
               if (isListening) stopListening();
               else startListening();
             }}
-            className={`relative w-16 h-16 rounded-full flex items-center justify-center transition-all duration-500 cursor-pointer hover:scale-105 ${isListening ? 'bg-indigo-50 dark:bg-indigo-500/10 border-2 border-indigo-400 dark:border-indigo-500 shadow-md' : 'bg-slate-100 dark:bg-[#1a1f33] border border-slate-200 dark:border-white/10 text-slate-500 dark:text-slate-400 hover:text-indigo-600 dark:hover:text-indigo-400 hover:border-indigo-200 dark:hover:border-indigo-500/30'}`}
+            className={`relative w-16 h-16 rounded-full flex items-center justify-center transition-colors duration-300 cursor-pointer ${isListening ? 'bg-indigo-50 dark:bg-indigo-500/10 border-2 border-indigo-400 dark:border-indigo-500 shadow-md' : 'bg-slate-100 dark:bg-[#1a1f33] border border-slate-200 dark:border-white/10 text-slate-500 dark:text-slate-400 hover:text-indigo-600 dark:hover:text-indigo-400 hover:border-indigo-200 dark:hover:border-indigo-500/30'}`}
           >
             {isListening && (
               <>
@@ -1304,7 +1347,7 @@ export default function Interview() {
               </>
             )}
             <Mic size={24} className={isListening ? 'text-indigo-600 dark:text-indigo-400' : ''} />
-          </div>
+          </motion.div>
 
           {/* Dynamic Audio waveforms */}
           <div className="flex items-center gap-0.5 h-8 mt-1.5">
